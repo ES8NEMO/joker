@@ -1151,7 +1151,33 @@ html.cart-locked {
       <h1 id="name">Saada Café</h1>
     </span>
   </a>
-  <span class="table-pill" id="table" style="display:none"></span>
+   <div class="header-actions">
+    <span class="table-pill" id="table" style="display:none"></span>
+
+    <div class="notification-wrap">
+      <button
+        class="notification-btn"
+        id="notificationBtn"
+        type="button"
+        aria-label="Notifications"
+        aria-expanded="false"
+      >
+        ♧
+        <span class="notification-dot" id="notificationDot"></span>
+      </button>
+
+      <div class="notification-panel" id="notificationPanel" hidden>
+        <div class="notification-heading">
+          <b>Suivi de commande</b>
+          <span>Notifications</span>
+        </div>
+
+        <div id="notificationContent">
+          <p class="notification-empty">Aucune commande en cours.</p>
+        </div>
+      </div>
+    </div>
+  </div>
 </header>
 
 <main>
