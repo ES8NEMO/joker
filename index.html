@@ -564,12 +564,86 @@ function finishDrag(e) {
 dragHandle.addEventListener('pointerup', finishDrag);
 dragHandle.addEventListener('pointercancel', finishDrag);
 
+/* NOTIFICATIONS, BELL MOTION & CHIME */
+
+const notifBtn = $('notificationBtn');
+const notifPanel = $('notificationPanel');
+const notifDot = $('notificationDot');
+const notifContent = $('notificationContent');
+let unsubOrder = null;
+let lastTrackedStatus = null;
+let clientAudioCtx = null;
+
+function ensureClientAudio() {
+  if (!clientAudioCtx) {
+    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+    if (AudioCtx) clientAudioCtx = new AudioCtx();
+  }
+  if (clientAudioCtx && clientAudioCtx.state === 'suspended') {
+    clientAudioCtx.resume().catch(() => {});
+  }
+  return clientAudioCtx;
+}
+
+function pulseBell() {
+  notifBtn.classList.remove('ring');
+  void notifBtn.offsetWidth;
+  notifBtn.classList.add('ring');
+}
+
+function playStatusChime() {
+  try {
+    const ctx = ensureClientAudio();
+    if (!ctx || ctx.state !== 'running') return;
+
+    const now = ctx.currentTime;
+    const notes = [
+      { freq: 587.33, start: 0, duration: 0.16, peak: 0.06 },
+      { freq: 880, start: 0.14, duration: 0.24, peak: 0.05 }
+    ];
+
+    notes.forEach(({ freq, start, duration, peak }) => {
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(freq, now + start);
+
+      gain.gain.setValueAtTime(0.0001, now + start);
+      gain.gain.exponentialRampToValueAtTime(peak, now + start + 0.02);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + start + duration);
+
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+
+      osc.start(now + start);
+      osc.stop(now + start + duration + 0.02);
+    });
+  } catch (_) {}
+}
+
+notifBtn.addEventListener('click', () => {
+  ensureClientAudio();
+  const isOpen = !notifPanel.hidden;
+  notifPanel.hidden = isOpen;
+  notifBtn.setAttribute('aria-expanded', String(!isOpen));
+  if (!isOpen) notifDot.classList.remove('active');
+});
+
+document.addEventListener('click', e => {
+  if (!e.target.closest('.notification-wrap') && !notifPanel.hidden) {
+    notifPanel.hidden = true;
+    notifBtn.setAttribute('aria-expanded', 'false');
+  }
+});
+
 /* SEND ORDER */
 
 $('send').addEventListener('click', async () => {
   const lines = cartLines();
   if (!lines.length) return;
 
+  ensureClientAudio();
   $('send').disabled = true;
   try {
     const orderData = {
@@ -600,28 +674,6 @@ $('send').addEventListener('click', async () => {
   }
 });
 
-/* NOTIFICATIONS & ORDER TRACKING */
-
-const notifBtn = $('notificationBtn');
-const notifPanel = $('notificationPanel');
-const notifDot = $('notificationDot');
-const notifContent = $('notificationContent');
-let unsubOrder = null;
-
-notifBtn.addEventListener('click', () => {
-  const isOpen = !notifPanel.hidden;
-  notifPanel.hidden = isOpen;
-  notifBtn.setAttribute('aria-expanded', String(!isOpen));
-  if (!isOpen) notifDot.classList.remove('active');
-});
-
-document.addEventListener('click', e => {
-  if (!e.target.closest('.notification-wrap') && !notifPanel.hidden) {
-    notifPanel.hidden = true;
-    notifBtn.setAttribute('aria-expanded', 'false');
-  }
-});
-
 const STATUS_STEPS = [
   { key: 'new', text: 'Commande reçue' },
   { key: 'preparing', text: 'En préparation' },
@@ -630,6 +682,7 @@ const STATUS_STEPS = [
 
 function renderOrderTracking(order) {
   if (!order) {
+    lastTrackedStatus = null;
     $('status').classList.remove('show');
     notifContent.innerHTML = '<p class="notification-empty">Aucune commande en cours.</p>';
     return;
@@ -637,6 +690,15 @@ function renderOrderTracking(order) {
 
   const st = order.status || 'new';
   const idx = STATUS_STEPS.findIndex(s => s.key === st);
+
+  if (st !== lastTrackedStatus) {
+    const isFirstLoad = lastTrackedStatus === null;
+    lastTrackedStatus = st;
+    if (!isFirstLoad && st !== 'done') {
+      pulseBell();
+      playStatusChime();
+    }
+  }
 
   if (st === 'cancelled') {
     $('status').className = 'status show';
@@ -675,6 +737,7 @@ function renderOrderTracking(order) {
 
 function watchOrder(orderId) {
   if (unsubOrder) { unsubOrder(); unsubOrder = null; }
+  lastTrackedStatus = null;
   if (!orderId) return;
   unsubOrder = DB.listenDoc('orders', orderId, renderOrderTracking);
 }
