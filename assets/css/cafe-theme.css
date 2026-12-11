@@ -11,6 +11,13 @@
   --muted: #777064;
 }
 
+.client-page,
+.kitchen-page,
+.dev-page {
+  -webkit-tap-highlight-color: transparent;
+  tap-highlight-color: transparent;
+}
+
 .client-page {
   margin: 0;
   padding-bottom: 110px;
@@ -31,6 +38,8 @@
 .dev-page *::before,
 .dev-page *::after {
   box-sizing: border-box;
+  -webkit-tap-highlight-color: transparent;
+  tap-highlight-color: transparent;
 }
 
 .client-page h1,
@@ -44,22 +53,38 @@
   letter-spacing: -0.035em;
 }
 
-.client-page a {
+.client-page a,
+.kitchen-page a,
+.dev-page a {
   color: inherit;
   text-decoration: none;
+  -webkit-tap-highlight-color: transparent;
 }
 
 .client-page button,
 .kitchen-page button,
 .dev-page button {
   font-family: inherit;
+  -webkit-tap-highlight-color: transparent;
   transition: background .2s ease, transform .2s ease, border-color .2s ease;
+}
+
+.client-page button:focus,
+.client-page a:focus,
+.client-page .item:focus,
+.kitchen-page button:focus,
+.kitchen-page a:focus,
+.dev-page button:focus,
+.dev-page a:focus {
+  outline: none;
 }
 
 .client-page button:focus-visible,
 .client-page a:focus-visible,
 .kitchen-page button:focus-visible,
-.dev-page button:focus-visible {
+.kitchen-page a:focus-visible,
+.dev-page button:focus-visible,
+.dev-page a:focus-visible {
   outline: 3px solid var(--terracotta);
   outline-offset: 3px;
 }
@@ -149,15 +174,6 @@
   user-select: none;
   -webkit-user-select: none;
   transition: background .2s ease, transform .2s ease, border-color .2s ease;
-}
-
-.client-page .notification-btn:focus {
-  outline: none;
-}
-
-.client-page .notification-btn:focus-visible {
-  outline: 3px solid var(--terracotta);
-  outline-offset: 3px;
 }
 
 .client-page .notification-btn:hover {
@@ -586,6 +602,7 @@
   background: var(--paper);
   box-shadow: 0 6px 22px rgba(50, 37, 24, .035);
   transition: transform .25s ease, box-shadow .25s ease;
+  -webkit-tap-highlight-color: transparent;
 }
 
 .client-page .item:hover {
