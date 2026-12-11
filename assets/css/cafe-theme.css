@@ -159,6 +159,35 @@
   display: block;
 }
 
+@keyframes saada-bell-ring {
+  0%, 100% {
+    transform: translateY(0) rotate(0deg);
+  }
+  20% {
+    transform: translateY(-2px) rotate(-14deg);
+  }
+  40% {
+    transform: translateY(-2px) rotate(12deg);
+  }
+  60% {
+    transform: translateY(-1px) rotate(-8deg);
+  }
+  80% {
+    transform: translateY(-1px) rotate(6deg);
+  }
+}
+
+.client-page .notification-btn.ring svg {
+  transform-origin: 50% 14%;
+  animation: saada-bell-ring .65s ease-in-out;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .client-page .notification-btn.ring svg {
+    animation: none !important;
+  }
+}
+
 .client-page .notification-dot {
   position: absolute;
   top: 7px;
