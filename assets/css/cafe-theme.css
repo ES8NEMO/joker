@@ -144,7 +144,20 @@
   border-radius: 50%;
   background: var(--paper);
   padding: 0;
+  -webkit-tap-highlight-color: transparent;
+  tap-highlight-color: transparent;
+  user-select: none;
+  -webkit-user-select: none;
   transition: background .2s ease, transform .2s ease, border-color .2s ease;
+}
+
+.client-page .notification-btn:focus {
+  outline: none;
+}
+
+.client-page .notification-btn:focus-visible {
+  outline: 3px solid var(--terracotta);
+  outline-offset: 3px;
 }
 
 .client-page .notification-btn:hover {
