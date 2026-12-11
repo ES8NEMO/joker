@@ -12,7 +12,7 @@
 <script src="../common.js"></script>
 <style>
   :root { --ink:#f3f4f7; --bg:#161a22; --card:#222836; --line:#323a4d; --new:#e5484d; --prep:#f0a020; --ready:#2fb36a; }
-  * { box-sizing:border-box; }
+  *, *::before, *::after { box-sizing:border-box; }
   body { margin:0; background:var(--bg); color:var(--ink); font-family:Inter,system-ui,sans-serif; }
   header { padding:14px 18px; display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap; border-bottom:1px solid var(--line); }
   header h1 { margin:0; font-size:18px; }
@@ -41,7 +41,7 @@
   .cancel { background:none; color:var(--ink); opacity:.5; font-size:12px; margin-top:8px; width:100%; padding:4px; }
   button:focus-visible { outline:3px solid #fff; outline-offset:2px; }
 </style>
-  <link rel="stylesheet" href="../assets/css/cafe-theme.css">
+<link rel="stylesheet" href="../assets/css/cafe-theme.css">
 </head>
 <body class="kitchen-page">
 <header>
