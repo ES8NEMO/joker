@@ -1788,17 +1788,167 @@ $('send').addEventListener('click', async () => {
 
 /* ORDER TRACKING */
 
+/* ORDER TRACKING + NOTIFICATIONS */
+
 let unwatch = null;
 
 const LABELS = {
-  new:['Commande envoyée','En attente de confirmation par la cuisine.'],
-  preparing:['En préparation','Votre commande est en cours de préparation.'],
-  ready:['Prête !','Votre commande arrive à votre table.'],
-  done:['Servie','Bon appétit !'],
-  cancelled:['Commande annulée','Veuillez vous adresser au serveur.']
+  new: [
+    'Commande envoyée',
+    'Votre commande a bien été reçue.'
+  ],
+  preparing: [
+    'En préparation',
+    'La cuisine prépare votre commande.'
+  ],
+  ready: [
+    'Prête !',
+    'Votre commande est prête.'
+  ],
+  done: [
+    'Servie',
+    'Bon appétit !'
+  ],
+  cancelled: [
+    'Commande annulée',
+    'Veuillez vous adresser au serveur.'
+  ]
 };
 
+const ORDER_STEPS = [
+  { id:'new', label:'Commande reçue' },
+  { id:'preparing', label:'En préparation' },
+  { id:'ready', label:'Commande prête' },
+  { id:'done', label:'Commande servie' }
+];
+
+function renderNotifications(order) {
+  const content = $('notificationContent');
+  const dot = $('notificationDot');
+
+  if (!order) {
+    content.innerHTML =
+      '<p class="notification-empty">Aucune commande en cours.</p>';
+
+    dot.classList.remove('active');
+    return;
+  }
+
+  const status = order.status || 'new';
+
+  if (status === 'cancelled') {
+    content.innerHTML = `
+      <div class="notification-order">
+        <div class="notification-order-title">
+          Commande annulée
+        </div>
+
+        <p class="notification-message">
+          Votre commande a été annulée. Veuillez vous adresser au serveur.
+        </p>
+      </div>
+    `;
+
+    dot.classList.add('active');
+    return;
+  }
+
+  const currentIndex = ORDER_STEPS.findIndex(
+    step => step.id === status
+  );
+
+  const safeIndex = currentIndex < 0 ? 0 : currentIndex;
+
+  content.innerHTML = `
+    <div class="notification-order">
+
+      <div class="notification-order-title">
+        ${esc(LABELS[status]?.[0] || LABELS.new[0])}
+      </div>
+
+      ${ORDER_STEPS.map((step, index) => `
+        <div class="notification-step
+          ${index < safeIndex ? 'done' : ''}
+          ${index === safeIndex ? 'current' : ''}">
+
+          <span class="notification-step-icon"></span>
+          <span>${step.label}</span>
+
+        </div>
+      `).join('')}
+
+      <p class="notification-message">
+        ${esc(LABELS[status]?.[1] || LABELS.new[1])}
+      </p>
+
+    </div>
+  `;
+
+  dot.classList.toggle('active', status !== 'done');
+}
+
+/* OPEN / CLOSE NOTIFICATION PANEL */
+
+$('notificationBtn').addEventListener('click', () => {
+  const panel = $('notificationPanel');
+  const isOpen = !panel.hidden;
+
+  panel.hidden = isOpen;
+
+  $('notificationBtn').setAttribute(
+    'aria-expanded',
+    String(!isOpen)
+  );
+});
+
+document.addEventListener('click', e => {
+  const wrap = document.querySelector('.notification-wrap');
+
+  if (!wrap.contains(e.target)) {
+    $('notificationPanel').hidden = true;
+    $('notificationBtn').setAttribute('aria-expanded', 'false');
+  }
+});
+
+/* LIVE ORDER TRACKING */
+
 function watchOrder() {
+  const id = localStorage.getItem(LS_KEY);
+
+  if (unwatch) {
+    unwatch();
+    unwatch = null;
+  }
+
+  if (!id) {
+    renderNotifications(null);
+    return;
+  }
+
+  unwatch = DB.listenDoc('orders', id, order => {
+    const box = $('status');
+
+    if (!order) {
+      box.classList.remove('show');
+      renderNotifications(null);
+      return;
+    }
+
+    const status = order.status || 'new';
+    const [title, description] = LABELS[status] || LABELS.new;
+
+    if (status === 'done') {
+      box.classList.remove('show');
+    } else {
+      box.innerHTML =
+        `<b>${esc(title)}</b><span>${esc(description)}</span>`;
+
+      box.classList.add('show');
+    }
+
+    renderNotifications(order);
+  });
+}
   const id = localStorage.getItem(LS_KEY);
 
   if (!id) return;
