@@ -1,0 +1,615 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Saada Café — QR Codes par Table</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:wght@500;600;700&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<style>
+  :root {
+    --cream: #FAF5EA;
+    --beige: #F0E6D5;
+    --terracotta: #B0553E;
+    --olive: #68764D;
+    --ink: #29251F;
+    --paper: #FFFDF8;
+    --border: #E5DAC8;
+    --muted: #777064;
+  }
+
+  * {
+    box-sizing: border-box;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  body {
+    margin: 0;
+    background: var(--cream);
+    color: var(--ink);
+    font-family: "DM Sans", sans-serif;
+    padding: 28px 20px 64px;
+  }
+
+  .wrap {
+    max-width: 1160px;
+    margin: 0 auto;
+  }
+
+  header {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 16px;
+    padding-bottom: 20px;
+    border-bottom: 1px solid var(--border);
+    margin-bottom: 24px;
+  }
+
+  .kicker {
+    display: block;
+    color: var(--olive);
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: .16em;
+  }
+
+  h1 {
+    margin: 4px 0 0;
+    font-family: "Playfair Display", Georgia, serif;
+    font-size: 30px;
+    font-weight: 500;
+  }
+
+  .controls {
+    background: var(--paper);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 20px;
+    display: grid;
+    grid-template-columns: 2.2fr .8fr .8fr auto;
+    gap: 14px;
+    align-items: end;
+    margin-bottom: 28px;
+  }
+
+  label {
+    display: block;
+    font-size: 12px;
+    font-weight: 700;
+    margin-bottom: 6px;
+    color: var(--ink);
+  }
+
+  input {
+    width: 100%;
+    padding: 10px 12px;
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    background: var(--cream);
+    color: var(--ink);
+    font: inherit;
+    font-size: 13px;
+  }
+
+  button {
+    padding: 11px 16px;
+    border: 0;
+    border-radius: 4px;
+    background: var(--terracotta);
+    color: white;
+    font: inherit;
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: background .2s ease;
+  }
+
+  button:hover { background: #8F3F2E; }
+
+  button.secondary { background: var(--ink); }
+  button.secondary:hover { background: #3f3930; }
+
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(265px, 1fr));
+    gap: 24px;
+  }
+
+  .card-item {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    break-inside: avoid;
+  }
+
+  .poster-preview {
+    width: 100%;
+    aspect-ratio: 3 / 4;
+    border-radius: 4px;
+    overflow: hidden;
+    border: 1px solid var(--border);
+    background: var(--cream);
+    box-shadow: 0 8px 24px rgba(41, 37, 31, .08);
+  }
+
+  .poster-preview canvas {
+    width: 100%;
+    height: 100%;
+    display: block;
+  }
+
+  .card-meta {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 0 2px;
+  }
+
+  .card-url {
+    font-size: 11px;
+    color: var(--muted);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .dl-btn {
+    padding: 7px 12px;
+    font-size: 11px;
+    background: transparent;
+    color: var(--terracotta);
+    border: 1px solid var(--terracotta);
+    flex: none;
+  }
+
+  .dl-btn:hover {
+    background: var(--terracotta);
+    color: white;
+  }
+
+  .qr-hidden-source {
+    position: fixed;
+    left: -9999px;
+    top: -9999px;
+    visibility: hidden;
+  }
+
+  @media (max-width: 820px) {
+    .controls { grid-template-columns: 1fr; }
+  }
+
+  @media print {
+    body { background: white; padding: 0; }
+    .controls, .card-meta, .print-hide { display: none !important; }
+    .grid {
+      grid-template-columns: repeat(2, 1fr);
+      gap: 16px;
+    }
+    .poster-preview {
+      box-shadow: none;
+      border: 1px solid #d5cbb8;
+    }
+  }
+</style>
+</head>
+<body>
+
+<div class="wrap">
+  <header>
+    <div>
+      <span class="kicker">SAADA CAFÉ · CARTES QR PAR TABLE</span>
+      <h1>Générateur QR avec Design</h1>
+    </div>
+    <button class="secondary print-hide" type="button" onclick="window.print()">Imprimer tout</button>
+  </header>
+
+  <div class="controls">
+    <div>
+      <label for="baseUrl">Lien du site client</label>
+      <input id="baseUrl" type="text" value="https://es8nemo.github.io/joker/">
+    </div>
+    <div>
+      <label for="startNum">De la table N°</label>
+      <input id="startNum" type="number" min="1" value="1">
+    </div>
+    <div>
+      <label for="endNum">À la table N°</label>
+      <input id="endNum" type="number" min="1" value="6">
+    </div>
+    <button type="button" onclick="generateAll()">Générer</button>
+  </div>
+
+  <div class="grid" id="grid"></div>
+</div>
+
+<div class="qr-hidden-source" id="qrSource"></div>
+
+<script>
+const baseInput = document.getElementById('baseUrl');
+const qrSource = document.getElementById('qrSource');
+
+function buildTableUrl(rawBase, tableNum) {
+  let clean = (rawBase || '').trim();
+  if (!clean) clean = 'https://es8nemo.github.io/joker/';
+  clean = clean.split('#')[0];
+  const sep = clean.includes('?') ? '&' : '?';
+  return `${clean}${sep}table=${tableNum}`;
+}
+
+function createQrElement(text, size) {
+  qrSource.innerHTML = '';
+  new QRCode(qrSource, {
+    text,
+    width: size,
+    height: size,
+    colorDark: '#29251F',
+    colorLight: '#FFFFFF',
+    correctLevel: QRCode.CorrectLevel.H
+  });
+  return qrSource.querySelector('canvas') || qrSource.querySelector('img');
+}
+
+function drawCornerScroll(ctx, x, y, sx, sy) {
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.scale(sx, sy);
+
+  // Outer dark scroll frame
+  ctx.strokeStyle = '#29251F';
+  ctx.lineWidth = 3.5;
+  ctx.lineCap = 'round';
+  ctx.beginPath();
+  ctx.moveTo(0, 86);
+  ctx.bezierCurveTo(0, 26, 26, 0, 86, 0);
+  ctx.stroke();
+
+  // Inner terracotta flourish curve
+  ctx.strokeStyle = '#B0553E';
+  ctx.lineWidth = 2.4;
+  ctx.beginPath();
+  ctx.moveTo(16, 66);
+  ctx.bezierCurveTo(20, 30, 30, 20, 66, 16);
+  ctx.stroke();
+
+  // Curl accent
+  ctx.strokeStyle = '#29251F';
+  ctx.lineWidth = 2.2;
+  ctx.beginPath();
+  ctx.arc(34, 34, 11, Math.PI * 0.8, Math.PI * 2.1);
+  ctx.stroke();
+
+  ctx.restore();
+}
+
+function drawBorderChain(ctx, W, H) {
+  const step = 36;
+
+  // Top & bottom repeated diamond/leaf chain between outer & inner border
+  for (let x = 115; x <= W - 115; x += step) {
+    // Top
+    ctx.strokeStyle = '#29251F';
+    ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    ctx.moveTo(x - 10, 46);
+    ctx.lineTo(x, 40);
+    ctx.lineTo(x + 10, 46);
+    ctx.lineTo(x, 52);
+    ctx.closePath();
+    ctx.stroke();
+
+    ctx.fillStyle = '#B0553E';
+    ctx.beginPath();
+    ctx.arc(x, 46, 2.2, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Bottom
+    ctx.strokeStyle = '#29251F';
+    ctx.beginPath();
+    ctx.moveTo(x - 10, H - 46);
+    ctx.lineTo(x, H - 52);
+    ctx.lineTo(x + 10, H - 46);
+    ctx.lineTo(x, H - 40);
+    ctx.closePath();
+    ctx.stroke();
+
+    ctx.fillStyle = '#B0553E';
+    ctx.beginPath();
+    ctx.arc(x, H - 46, 2.2, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  // Left & right repeated chain
+  for (let y = 115; y <= H - 115; y += step) {
+    // Left
+    ctx.strokeStyle = '#29251F';
+    ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    ctx.moveTo(46, y - 10);
+    ctx.lineTo(52, y);
+    ctx.lineTo(46, y + 10);
+    ctx.lineTo(40, y);
+    ctx.closePath();
+    ctx.stroke();
+
+    ctx.fillStyle = '#B0553E';
+    ctx.beginPath();
+    ctx.arc(46, y, 2.2, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Right
+    ctx.strokeStyle = '#29251F';
+    ctx.beginPath();
+    ctx.moveTo(W - 46, y - 10);
+    ctx.lineTo(W - 40, y);
+    ctx.lineTo(W - 46, y + 10);
+    ctx.lineTo(W - 52, y);
+    ctx.closePath();
+    ctx.stroke();
+
+    ctx.fillStyle = '#B0553E';
+    ctx.beginPath();
+    ctx.arc(W - 46, y, 2.2, 0, Math.PI * 2);
+    ctx.fill();
+  }
+}
+
+function drawBotanicalEmblem(ctx, cx, cy) {
+  ctx.save();
+  ctx.translate(cx, cy);
+
+  // Center flower petals
+  for (let i = 0; i < 6; i++) {
+    ctx.save();
+    ctx.rotate((Math.PI / 3) * i);
+    ctx.fillStyle = '#C99A6B';
+    ctx.strokeStyle = '#29251F';
+    ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    ctx.ellipse(0, -11, 5.2, 9.5, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  // Flower center
+  ctx.fillStyle = '#B0553E';
+  ctx.beginPath();
+  ctx.arc(0, 0, 5, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Left & right botanical branches
+  [-1, 1].forEach(dir => {
+    ctx.save();
+    ctx.scale(dir, 1);
+
+    ctx.strokeStyle = '#29251F';
+    ctx.lineWidth = 2.2;
+    ctx.beginPath();
+    ctx.moveTo(18, 0);
+    ctx.quadraticCurveTo(56, -7, 88, 2);
+    ctx.stroke();
+
+    const leaves = [
+      { x: 34, y: -2, rot: -0.45 },
+      { x: 54, y: -3, rot: -0.35 },
+      { x: 73, y: -1, rot: -0.25 }
+    ];
+
+    leaves.forEach((lf, idx) => {
+      ctx.fillStyle = idx % 2 === 0 ? '#D8C8AF' : '#B8A68C';
+      ctx.strokeStyle = '#29251F';
+      ctx.lineWidth = 1.5;
+
+      // Upper leaf
+      ctx.save();
+      ctx.translate(lf.x, lf.y - 8);
+      ctx.rotate(lf.rot);
+      ctx.beginPath();
+      ctx.ellipse(0, 0, 10.5, 4.4, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      ctx.restore();
+
+      // Lower leaf
+      ctx.save();
+      ctx.translate(lf.x + 3, lf.y + 8);
+      ctx.rotate(-lf.rot);
+      ctx.beginPath();
+      ctx.ellipse(0, 0, 9.5, 4.1, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      ctx.restore();
+    });
+
+    ctx.restore();
+  });
+
+  ctx.restore();
+}
+
+function drawQrOrnamentalFrame(ctx, x, y, w, h) {
+  // Subtle terracotta inner/outer frame lines
+  ctx.strokeStyle = '#B0553E';
+  ctx.lineWidth = 2.2;
+  ctx.strokeRect(x - 16, y - 16, w + 32, h + 32);
+
+  ctx.strokeStyle = '#DFD1BC';
+  ctx.lineWidth = 1.6;
+  ctx.strokeRect(x - 24, y - 24, w + 48, h + 48);
+
+  const corners = [
+    [x - 16, y - 16, 1, 1],
+    [x + w + 16, y - 16, -1, 1],
+    [x - 16, y + h + 16, 1, -1],
+    [x + w + 16, y + h + 16, -1, -1]
+  ];
+
+  corners.forEach(([cx, cy, sx, sy]) => {
+    ctx.save();
+    ctx.translate(cx, cy);
+    ctx.scale(sx, sy);
+
+    ctx.strokeStyle = '#B0553E';
+    ctx.lineWidth = 2.6;
+    ctx.beginPath();
+    ctx.moveTo(0, 26);
+    ctx.quadraticCurveTo(0, 0, 26, 0);
+    ctx.stroke();
+
+    ctx.strokeStyle = '#29251F';
+    ctx.lineWidth = 1.8;
+    ctx.beginPath();
+    ctx.arc(10, 10, 6, Math.PI, Math.PI * 1.6);
+    ctx.stroke();
+
+    ctx.restore();
+  });
+}
+
+function drawBottomFlourish(ctx, cx, cy) {
+  ctx.save();
+  ctx.translate(cx, cy);
+  ctx.strokeStyle = '#29251F';
+  ctx.lineWidth = 2;
+
+  ctx.beginPath();
+  ctx.moveTo(-75, 0);
+  ctx.bezierCurveTo(-35, -14, -15, 8, 0, 0);
+  ctx.bezierCurveTo(15, 8, 35, -14, 75, 0);
+  ctx.stroke();
+
+  ctx.fillStyle = '#B0553E';
+  ctx.beginPath();
+  ctx.arc(0, -3, 3.5, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.restore();
+}
+
+function renderPosterCard(tableNum, url, qrEl) {
+  const W = 900;
+  const H = 1200;
+  const canvas = document.createElement('canvas');
+  canvas.width = W;
+  canvas.height = H;
+  const ctx = canvas.getContext('2d');
+
+  // Cream background
+  ctx.fillStyle = '#FAF5EA';
+  ctx.fillRect(0, 0, W, H);
+
+  // Double frame lines
+  ctx.strokeStyle = '#29251F';
+  ctx.lineWidth = 3.5;
+  ctx.strokeRect(34, 34, W - 68, H - 68);
+
+  ctx.strokeStyle = '#29251F';
+  ctx.lineWidth = 2.5;
+  ctx.strokeRect(58, 58, W - 116, H - 116);
+
+  // Repeating border ornaments
+  drawBorderChain(ctx, W, H);
+
+  // Corner scrolls
+  drawCornerScroll(ctx, 34, 34, 1, 1);
+  drawCornerScroll(ctx, W - 34, 34, -1, 1);
+  drawCornerScroll(ctx, 34, H - 34, 1, -1);
+  drawCornerScroll(ctx, W - 34, H - 34, -1, -1);
+
+  // Brand title
+  ctx.fillStyle = '#29251F';
+  ctx.font = '600 76px "Playfair Display", Georgia, serif';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText('SAADA CAFÉ', W / 2, 195);
+
+  // Botanical divider
+  drawBotanicalEmblem(ctx, W / 2, 275);
+
+  // Real QR code box
+  const qrSize = 420;
+  const qrX = (W - qrSize) / 2;
+  const qrY = 355;
+
+  ctx.fillStyle = '#FFFFFF';
+  ctx.fillRect(qrX - 14, qrY - 14, qrSize + 28, qrSize + 28);
+
+  drawQrOrnamentalFrame(ctx, qrX, qrY, qrSize, qrSize);
+
+  if (qrEl) {
+    ctx.drawImage(qrEl, qrX, qrY, qrSize, qrSize);
+  }
+
+  // Table title with side lines
+  const labelY = 918;
+  ctx.strokeStyle = '#DFD1BC';
+  ctx.lineWidth = 2.5;
+
+  ctx.beginPath();
+  ctx.moveTo(135, labelY);
+  ctx.lineTo(295, labelY);
+  ctx.stroke();
+
+  ctx.beginPath();
+  ctx.moveTo(W - 295, labelY);
+  ctx.lineTo(W - 135, labelY);
+  ctx.stroke();
+
+  ctx.fillStyle = '#B0553E';
+  ctx.font = '600 78px "Playfair Display", Georgia, serif';
+  ctx.fillText(`Table ${tableNum}`, W / 2, labelY + 2);
+
+  // Bottom flourish
+  drawBottomFlourish(ctx, W / 2, 1005);
+
+  return canvas;
+}
+
+function generateAll() {
+  const rawBase = baseInput.value;
+  const start = Math.max(1, parseInt(document.getElementById('startNum').value, 10) || 1);
+  const end = Math.max(start, parseInt(document.getElementById('endNum').value, 10) || start);
+  const grid = document.getElementById('grid');
+  grid.innerHTML = '';
+
+  for (let i = start; i <= end; i++) {
+    const url = buildTableUrl(rawBase, i);
+    const qrEl = createQrElement(url, 420);
+    const posterCanvas = renderPosterCard(i, url, qrEl);
+
+    const item = document.createElement('div');
+    item.className = 'card-item';
+
+    const preview = document.createElement('div');
+    preview.className = 'poster-preview';
+    preview.appendChild(posterCanvas);
+
+    const meta = document.createElement('div');
+    meta.className = 'card-meta';
+    meta.innerHTML = `
+      <span class="card-url" title="${url}">${url}</span>
+      <button class="dl-btn" type="button">Télécharger PNG</button>
+    `;
+
+    meta.querySelector('.dl-btn').addEventListener('click', () => {
+      const a = document.createElement('a');
+      a.download = `Saada-Cafe-Table-${i}.png`;
+      a.href = posterCanvas.toDataURL('image/png');
+      a.click();
+    });
+
+    item.appendChild(preview);
+    item.appendChild(meta);
+    grid.appendChild(item);
+  }
+}
+
+document.fonts.ready.then(generateAll);
+</script>
+</body>
+</html>
